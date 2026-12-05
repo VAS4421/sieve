@@ -140,9 +140,11 @@
     if (!list.length) { content.innerHTML = `<div class="ds-none">No scorecards match. <button class="bx-link" id="clear">Clear filters</button></div>`; $('#clear').onclick = () => { FILTER = 'all'; QUERY = ''; $('#search').value = ''; $$('[data-filter]').forEach(x => x.classList.toggle('on', x.dataset.filter === 'all')); draw(); }; return; }
     content.innerHTML = `<div class="ds-grid">${list.map(sc => {
       const q = sc.questions.length, live = sc.published, link = `${location.origin}/take/index.html?slug=${sc.slug}`;
+      // the landing page's own photo; the old drawn template covers are retired
+      const thumb = (sc.landingPreview && sc.landingPreview.hero ? sc.landingPreview.hero.replace('w=1400', 'w=640') : '') || sc.coverImage;
       return `<article class="ds-card ${live ? 'live' : 'draft'}">
-        <a class="ds-thumb" href="/builder.html?id=${sc.id}" ${sc.coverImage ? `style="background-image:url('${esc(sc.coverImage)}')"` : ''} aria-label="Edit ${esc(sc.title)}">
-          ${sc.coverImage ? '' : `<span class="ds-thumb-ph">${esc((sc.title || 'S').trim()[0] || 'S')}</span>`}
+        <a class="ds-thumb" href="/builder.html?id=${sc.id}" ${thumb ? `style="background-image:url('${esc(thumb)}')"` : ''} aria-label="Edit ${esc(sc.title)}">
+          ${thumb ? '' : `<span class="ds-thumb-ph">${esc((sc.title || 'S').trim()[0] || 'S')}</span>`}
           <span class="ds-status ${live ? 'live' : ''}">${live ? '● Live' : 'Draft'}</span>
         </a>
         <div class="ds-card-body">

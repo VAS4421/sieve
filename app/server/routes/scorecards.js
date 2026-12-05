@@ -13,6 +13,7 @@ const { deliver, leadPayload } = require('../webhooks');
 const { buildAnswerInsights } = require('../analytics');
 const { publicProfileCapture, publicPageSettings, resolveBrandName } = require('./public');
 const { AGE_RANGES, GENDERS, SOCIAL_CLASSES, LOCATIONS, sanitizeProfileCapture, parseProfileCapture } = require('../demographics');
+const { buildLandingPage } = require('../landing-page');
 const { appUrl } = require('../mailer');
 
 const router = express.Router();
@@ -75,6 +76,7 @@ async function uniqueSlug(base) {
 }
 
 function serialize(row) {
+  const pc = parseProfileCapture(row.profile_capture);
   return {
     id: row.id,
     slug: row.slug,
@@ -85,7 +87,10 @@ function serialize(row) {
     tiers: JSON.parse(row.tiers),
     brandName: row.brand_name || '',
     coverImage: row.cover_image || '',
-    profileCapture: parseProfileCapture(row.profile_capture),
+    profileCapture: pc,
+    // the full landing page as it stands (photos, pains, areas), for the
+    // builder's page preview and the dashboard thumbnails
+    landingPreview: buildLandingPage(row, { ...pc.landing, page: 'full' }),
     engagementMode: !!row.engagement_mode,
     shareTemplate: row.share_template || '',
     published: !!row.published,

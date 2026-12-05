@@ -45,10 +45,36 @@ test('owner photo and pains win, blank pains fall back to the template', () => {
   assert.strictEqual(page.pains.length, 3);
 });
 
-test('short page, or nothing to build from, gives no full page', () => {
+test('short page gives no full page', () => {
   const t = BY_SLUG.get('solar-readiness-assessment');
   assert.strictEqual(buildLandingPage(rowFrom(t), sanitizeLanding({ page: 'simple' })), null);
-  assert.strictEqual(buildLandingPage({ title: 'Mine', cover_image: '', categories: '[]', questions: '[]', tiers: '[]' }, sanitizeLanding({})), null);
+});
+
+const scratch = (title, labels = []) => ({ id: 7, slug: 'abc', title, cover_image: '', categories: JSON.stringify(labels.map((label, i) => ({ key: 'c' + i, label }))), questions: '[]', tiers: '[]' });
+
+test('a scorecard from scratch borrows the photos of the closest template, not its pains', () => {
+  const page = buildLandingPage(scratch('How ready is your bakery to grow?', ['Ovens', 'Orders']), sanitizeLanding({}));
+  const bakery = Object.keys(LANDING).find(s => /bakery/.test(s));
+  assert.ok(bakery);
+  assert.strictEqual(page.hero, `https://images.pexels.com/photos/${LANDING[bakery][0]}/pexels-photo-${LANDING[bakery][0]}.jpeg?auto=compress&cs=tinysrgb&w=1400`);
+  assert.strictEqual(page.fromTemplate, false);
+  assert.strictEqual(page.template, '');
+  assert.deepStrictEqual(page.pains, []);
+});
+
+test('a scorecard from scratch with no close match still gets a photo page', () => {
+  const page = buildLandingPage(scratch('Untitled scorecard'), sanitizeLanding({}));
+  assert.ok(page);
+  assert.match(page.hero, /^https:\/\/images\.pexels\.com\/photos\/\d+\//);
+  assert.match(page.side, /^https:\/\/images\.pexels\.com\/photos\/\d+\//);
+  assert.strictEqual(page.photoCredit, 'Pexels');
+  const own = buildLandingPage(scratch('Untitled scorecard'), sanitizeLanding({ pains: ['Slow replies'] }));
+  assert.deepStrictEqual(own.pains, ['Slow replies']);
+});
+
+test('an old drawn cover never shows as the photo', () => {
+  const page = buildLandingPage({ ...scratch('Zebra'), cover_image: '/covers/unknown-thing.svg' }, sanitizeLanding({}));
+  assert.doesNotMatch(page.hero, /\/covers\//);
 });
 
 test('unsafe photo links are dropped', () => {

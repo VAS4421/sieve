@@ -131,6 +131,11 @@
         title: state.title, intro: state.intro, categories: state.categories, questions: state.questions, tiers: state.tiers,
         brandName: state.brandName, coverImage: state.coverImage, profileCapture: state.profileCapture, engagementMode: state.engagementMode, shareTemplate: state.shareTemplate } });
       state.slug = scorecard.slug; state.published = scorecard.published;
+      if (scorecard.landingPreview) {
+        const was = (state.landingPreview || {}).hero; state.landingPreview = scorecard.landingPreview;
+        const busy = document.activeElement && $('#canvas').contains(document.activeElement);
+        if (AREA === 'landing' && was !== scorecard.landingPreview.hero && !busy) drawCanvas();
+      }
       dirty = false; setStatus('saved', 'All changes saved');
     } catch (ex) { setStatus('error', 'Not saved, retrying'); showToast(ex.message); clearTimeout(saveTimer); saveTimer = setTimeout(save, 4000); }
     finally { saving = false; if (saveAgain) { saveAgain = false; save(); } }
@@ -244,6 +249,73 @@
   function editable(key, value, ph, cls = '', multi = false) {
     return `<span class="sb-ed ${cls}" contenteditable="true" spellcheck="true" data-edit="${key}" data-ph="${esc(ph)}" ${multi ? 'data-multi="1"' : ''}>${esc(value || '')}</span>`;
   }
+  // old drawn /covers/*.svg covers give way to the landing photo on the full page
+  const fullPage = () => (LAND().page || 'full') === 'full';
+  const ownCover = () => (state.coverImage && (!fullPage() || !/^\/covers\//.test(state.coverImage)) ? state.coverImage : '');
+  const coverPick = () => ownCover() || (fullPage() && state.landingPreview ? LAND().heroImage || state.landingPreview.hero || '' : '');
+  // The full photo landing page, as leads will see it, with guides where the owner still has gaps
+  function fullLandingHtml(b) {
+    const lp = state.landingPreview || {}, L = LAND();
+    const ownCover = state.coverImage && !/^\/covers\//.test(state.coverImage) ? state.coverImage : '';
+    const hero = L.heroImage || ownCover || lp.hero || '', side = L.sideImage || lp.side || '';
+    const n = state.questions.length, scoredN = state.questions.filter(q => !isAboutQ(q)).length || n, mins = Math.max(1, Math.round(n * 0.2));
+    const areas = state.categories.filter(cc => cc.label).slice(0, 6).map(cc => { const q = state.questions.find((x, qi) => x.text && qCats(qi).some(k => k.key === cc.key)); return { label: cc.label, sample: q ? q.text : '' }; });
+    const libPains = lp.fromTemplate ? (lp.pains || []) : [];
+    const pains = [0, 1, 2].map(i => (L.pains || [])[i] || libPains[i] || '');
+    const guide = (t) => `<div class="sb-lp-guide">${svg(I.wand)}<span>${t}</span></div>`;
+    const tiers = sortedTiers().slice(0, 4).map(({ t }) => t);
+    return `<div class="sb-fullnote">This is the page leads land on. Click any text to edit it. The dashed boxes are tips for what to write.</div>
+    <div class="sb-page sb-lp">
+      <section class="sb-lp-hero">
+        <div class="sb-lp-copy">
+          ${editable('brand', state.brandName || '', brand(), 'sb-brand')}
+          <span class="sb-lp-eyebrow">Free ${mins}-minute check</span>
+          ${editable('title', state.title, 'Your scorecard title, e.g. Is Your Shop Ready for Online Orders?', 'sb-h1')}
+          ${editable('intro', state.intro, 'One or two sentences: who this is for and what they will find out.', 'sb-intro', true)}
+          <div class="sb-lp-ctarow"><span class="sb-start">${esc(L.button || 'Start the check →')}</span></div>
+          <div class="sb-lp-ticks"><span>${scoredN} quick questions</span><span>Instant result</span><span>Free and private</span></div>
+        </div>
+        <div class="sb-lp-photo ${hero ? '' : 'empty'}" ${hero ? `style="background-image:url('${esc(hero)}')"` : ''} data-pick="cover"><span class="sb-cover-edit">${svg(I.img)}${ownCover || L.heroImage ? 'Change photo' : 'Use your own photo'}</span></div>
+      </section>
+      ${hero && !ownCover && !L.heroImage && !lp.fromTemplate ? guide('We picked a photo that fits your topic. Upload your own (your shop, team or product) to make it feel like yours.') : ''}
+
+      <section class="sb-lp-sec">
+        <h2 class="sb-lp-h2">Sound familiar?</h2>
+        ${pains.some(Boolean) ? '' : guide('Write 3 problems your customers feel before they find you, in their own words. For example: "Customers ask for prices then go quiet."')}
+        <div class="sb-lp-grid">${pains.map((p, i) => `<div class="sb-lp-card">${editable('pain:' + i, p, ['First pain', 'Second pain', 'Third pain'][i], 'sb-lp-pain', true)}</div>`).join('')}</div>
+        <p class="sb-lp-bridge">This check shows you where you really stand, in about ${mins} minute${mins === 1 ? '' : 's'}.</p>
+      </section>
+
+      <section class="sb-lp-sec">
+        <span class="sb-lp-kicker">What it looks at</span>
+        <h2 class="sb-lp-h2">${areas.length} area${areas.length === 1 ? '' : 's'}, one clear score</h2>
+        ${areas.length < 3 ? guide('Most good scorecards check 3 to 6 areas. Add areas in Questions, then link each question to one.') : ''}
+        <div class="sb-lp-areas">${areas.map((a, i) => `<div class="sb-lp-area"><b><i>${i + 1}</i>${esc(a.label)}</b>${a.sample ? `<small>For example: "${esc(a.sample)}"</small>` : '<small class="sb-lp-miss">No question in this area yet</small>'}</div>`).join('')}</div>
+      </section>
+
+      <section class="sb-lp-sec">
+        <span class="sb-lp-kicker">Result levels</span>
+        <h2 class="sb-lp-h2">Where will you land?</h2>
+        <div class="sb-lp-grid">${tiers.map((t, i) => `<div class="sb-lp-card sb-lp-tier"><i style="background:${TIER_COLORS[i % TIER_COLORS.length]}"></i><b>${esc(t.label)}</b>${t.signs && t.signs[0] ? `<small>${esc(t.signs[0])}</small>` : ''}</div>`).join('')}</div>
+      </section>
+
+      <section class="sb-lp-sec sb-lp-why">
+        <div class="sb-lp-side" ${side ? `style="background-image:url('${esc(side)}')"` : ''}></div>
+        <div>
+          <span class="sb-lp-kicker">Why ${b} made this</span>
+          ${editable('why', L.why || '', `${brand()} made this free check so you can see where you stand, and know exactly what to do next.`, 'sb-intro', true)}
+          ${L.why ? '' : guide('Say in your own voice why you made this. A real reason builds trust.')}
+        </div>
+      </section>
+
+      <section class="sb-lp-sec sb-lp-end">
+        <span class="sb-lp-kicker">Also on the page</span>
+        <p>"What you get", common questions (time, cost, privacy) and the sign-up form are added for you.</p>
+        ${LC().position === 'end' ? '' : `<div class="sb-land-fields"><span>First name</span><span>Last name</span>${LC().phone === 'off' ? '' : `<span>Phone${LC().phone === 'optional' ? ' (optional)' : ''}</span>`}<span>Email</span></div>`}
+        <div class="sb-start">${esc(L.button || 'Start the check →')}</div>
+      </section>
+    </div>`;
+  }
   function drawCanvas() {
     const c = $('#canvas');
     $('#canvas-bar').innerHTML = ['questions', 'landing', 'results'].includes(AREA)
@@ -256,7 +328,8 @@
     const b = esc(brand());
     if (AREA === 'landing' || (AREA === 'questions' && SEL.type === 'landing')) {
       const n = state.questions.length;
-      c.innerHTML = `${(LAND().page || 'full') === 'full' ? `<div class="sb-fullnote">Leads see the full page with photos, pains, areas, result levels and questions. This card is the part you edit here. Click <b>Preview</b> to see the whole page.</div>` : ''}<div class="sb-page sb-landing">
+      if ((LAND().page || 'full') === 'full') { c.innerHTML = fullLandingHtml(b); bindEditables(c); const hp = $('[data-pick="cover"]', c); if (hp) hp.onclick = () => $('#cover-upload-input').click(); return; }
+      c.innerHTML = `<div class="sb-page sb-landing">
         <div class="sb-cover ${state.coverImage ? '' : 'empty'}" ${state.coverImage ? `style="background-image:url('${esc(state.coverImage)}')"` : ''} data-pick="cover"><span class="sb-cover-edit">${svg(I.img)}${state.coverImage ? 'Change cover' : 'Add a cover image'}</span></div>
         <div class="sb-pad">
           ${editable('brand', state.brandName || '', brand(), 'sb-brand')}
@@ -331,6 +404,8 @@
     if (k === 'title') { state.title = v; $('#top-title').value = v; refreshTitleCoach(); }
     else if (k === 'intro') state.intro = v;
     else if (k === 'brand') state.brandName = v;
+    else if (k === 'pain') { const L = LAND(); L.pains = [0, 1, 2].map(i => (L.pains || [])[i] || ((state.landingPreview || {}).fromTemplate ? (state.landingPreview.pains || [])[i] || '' : '')); L.pains[+a] = v; const inp = $(`[data-pain="${a}"]`); if (inp) inp.value = v; }
+    else if (k === 'why') { LAND().why = v; const inp = $('#l-why'); if (inp) inp.value = v; }
     else if (k === 'q') { state.questions[+a].text = v; const o = $(`[data-oq="${a}"] .sb-ot`); if (o) o.textContent = v || 'New question'; clearTimeout(window.__coachT); window.__coachT = setTimeout(() => { if (AREA === 'questions' && SEL.type === 'q' && SEL.i === +a) drawPanel(); }, 700); }
     else if (k === 'o') { const qq = state.questions[+a]; qq.options[+b].label = v;
       if (qq.format === 'yesno' && !isAboutQ(qq)) { qq.labels = qq.labels || {}; qq.labels[qq.options[+b].help ? 'help' : (+b === 0 ? 'yes' : 'no')] = v; }
@@ -352,8 +427,9 @@
       p.innerHTML = `<div class="sb-ph"><b>Landing page</b><small>What leads see first</small></div>
         <div class="sb-pb">
           <div class="sb-group"><div class="sb-gt">Cover image</div>
-            <div class="sb-coverbox ${state.coverImage ? 'has' : ''}" id="cover-drop" tabindex="0" role="button">${state.coverImage ? `<img src="${esc(state.coverImage)}" alt="">` : `<span>${svg(I.img)}Drop an image or click to upload</span>`}</div>
-            <div class="sb-row">${state.coverImage ? '<button class="sb-link danger" id="cover-remove">Remove</button>' : ''}<button class="sb-link" id="cover-url-t">Use an image link</button></div>
+            <div class="sb-coverbox ${coverPick() ? 'has' : ''}" id="cover-drop" tabindex="0" role="button">${coverPick() ? `<img src="${esc(coverPick())}" alt="">` : `<span>${svg(I.img)}Drop an image or click to upload</span>`}</div>
+            ${coverPick() && !ownCover() ? '<small class="sb-hint">Photo picked for you. Click it to upload your own.</small>' : ''}
+            <div class="sb-row">${ownCover() ? '<button class="sb-link danger" id="cover-remove">Remove</button>' : ''}<button class="sb-link" id="cover-url-t">Use an image link</button></div>
             <input id="f-cover-url" class="sb-in" placeholder="https://…" value="${esc(state.coverImage || '')}" hidden />
             <small class="sb-hint">Shown as the big photo at the top of the full page. Leave it empty on a template to keep its own photo.</small></div>
           <div class="sb-group"><div class="sb-gt">Page style</div>
@@ -390,8 +466,8 @@
       });
       $$('[data-bullet]', p).forEach(inp => inp.oninput = () => { const L = LAND(); L.bullets[+inp.dataset.bullet] = inp.value; changed(); clearTimeout(window.__landT); window.__landT = setTimeout(drawCanvas, 300); });
       $$('[data-lpage]', p).forEach(b => b.onclick = () => { LAND().page = b.dataset.lpage; changed(); drawAll(); });
-      $$('[data-pain]', p).forEach(inp => inp.oninput = () => { const L = LAND(); L.pains = [0, 1, 2].map(i => (L.pains || [])[i] || ''); L.pains[+inp.dataset.pain] = inp.value; changed(); });
-      [['l-why', 'why'], ['l-side', 'sideImage']].forEach(([id, k]) => { const el = $('#' + id); if (el) el.oninput = (e) => { LAND()[k] = e.target.value; changed(); }; });
+      $$('[data-pain]', p).forEach(inp => inp.oninput = () => { const L = LAND(); L.pains = [0, 1, 2].map(i => (L.pains || [])[i] || ''); L.pains[+inp.dataset.pain] = inp.value; changed(); if (AREA === 'landing') drawCanvas(); });
+      [['l-why', 'why'], ['l-side', 'sideImage']].forEach(([id, k]) => { const el = $('#' + id); if (el) el.oninput = (e) => { LAND()[k] = e.target.value; changed(); if (AREA === 'landing') drawCanvas(); }; });
       [['l-aud', 'audience'], ['l-btn', 'button'], ['l-trust', 'trust']].forEach(([id, k]) => { $('#' + id).oninput = (e) => { LAND()[k] = e.target.value; changed(); clearTimeout(window.__landT); window.__landT = setTimeout(drawCanvas, 300); }; });
       $$('[data-lcpos]', p).forEach(b => b.onclick = () => { LC().position = b.dataset.lcpos; changed(); drawAll(); });
       $$('[data-lcphone]', p).forEach(b => b.onclick = () => { LC().phone = b.dataset.lcphone; changed(); drawAll(); });
