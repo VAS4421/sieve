@@ -479,3 +479,4 @@ body.tk-long .demo-topbar { max-width: 1140px; margin: 0 auto; padding: 18px 24p
   .lp-final { padding: 20px; border-radius: 24px; }
   .lp-form { padding: 18px; }
 }
+body.tk-long.is-preview { padding-top: 40px; }

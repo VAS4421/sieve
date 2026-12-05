@@ -734,3 +734,8 @@ body.is-preview { padding-top: 48px; }
   .find-us { grid-template-columns: 1fr; gap: 18px; }
   .find-us-list div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* template gallery: link to the full landing page preview */
+.tpl-preview-link { display: block; margin-top: 10px; text-align: center; font-size: 14px; font-weight: 700; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+.tpl-thumb.has-cover { background-color: var(--surface-sunk); }
+.tpl-card .tpl-thumb.is-photo { height: 210px; padding: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }

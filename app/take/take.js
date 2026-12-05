@@ -5,7 +5,10 @@
 (async function initTake() {
   const root = document.getElementById('demo-root');
   const params = new URLSearchParams(location.search);
-  const slug = params.get('slug');
+  // ?template=<slug> shows a library template's landing page before anyone
+  // uses it (opened from the template gallery). Nothing is saved.
+  const templateSlug = params.get('template');
+  const slug = params.get('slug') || templateSlug;
 
   if (!slug) {
     root.innerHTML = `<div class="demo-body"><p class="text-center">No scorecard specified.</p></div>`;
@@ -39,9 +42,17 @@
     document.body.prepend(banner);
   }
 
+  if (templateSlug) {
+    document.body.classList.add('is-preview');
+    const banner = document.createElement('div');
+    banner.className = 'preview-banner';
+    banner.textContent = 'Template preview: this is the page your leads will see, with your own business name and logo.';
+    document.body.prepend(banner);
+  }
+
   let scorecard;
   try {
-    const res = await fetch(isPreview
+    const res = await fetch(templateSlug ? `/api/templates/${encodeURIComponent(templateSlug)}/preview` : isPreview
       ? `/api/scorecards/preview/${encodeURIComponent(slug)}`
       : `/api/public/scorecards/${encodeURIComponent(slug)}`,
       isPreview ? { credentials: 'include' } : undefined);
@@ -299,12 +310,12 @@
   function renderGate() {
     const page = !isEmbed && scorecard.landingPage;
     const cover = scorecard.coverImage && scorecard.coverImage.trim();
-    const startLabel = escapeHtml(landing.button || (formAtEnd ? 'Start the scorecard →' : 'Start →'));
+    const startLabel = templateSlug ? 'Use this template →' : escapeHtml(landing.button || (formAtEnd ? 'Start the scorecard →' : 'Start →'));
     if (page) {
       document.body.classList.add('tk-long');
       root.innerHTML = `<div class="lp">${longLandingHtml(page, startLabel)}</div>`;
       root.querySelectorAll('.lp-go').forEach(b => b.addEventListener('click', () => {
-        if (formAtEnd) return document.getElementById('g-start').click();
+        if (formAtEnd || templateSlug) return document.getElementById('g-start').click();
         document.getElementById('lp-start').scrollIntoView({ behavior: 'smooth', block: 'center' });
         setTimeout(() => { const f = document.getElementById('g-first'); if (f) f.focus({ preventScroll: true }); }, 450);
       }));
@@ -333,6 +344,7 @@
   function wireStart() {
     document.getElementById('g-start').addEventListener('click', () => {
       const errorEl = document.getElementById('g-error');
+      if (templateSlug) { window.location.href = `/templates.html?use=${encodeURIComponent(templateSlug)}`; return; }
       if (!formAtEnd && !readLeadFields(errorEl)) return;
       if (document.body.classList.contains('tk-long')) {
         document.body.classList.remove('tk-long');

@@ -197,12 +197,13 @@
     const list = (TEMPLATES || []).filter(t => (TCAT === 'all' || t.filterCategory === TCAT) && (!TQ || (t.title + ' ' + (t.description || '') + ' ' + (CATEGORY_LABELS[t.filterCategory] || '')).toLowerCase().includes(TQ)));
     $('#tpl-grid').innerHTML = `<button class="ds-tpl blank" id="tpl-blank"><span class="ds-tpl-cover"><b>+</b></span><span class="ds-tpl-body"><b>Start from scratch</b><small>An empty scorecard. Write your own questions.</small></span></button>` +
       list.map(t => `<button class="ds-tpl" data-tpl="${esc(t.slug)}">
-        <span class="ds-tpl-cover" style="background-image:url('${esc(t.coverImage || `/covers/${t.slug}.svg`)}')"></span>
+        <span class="ds-tpl-cover ${t.photo ? 'is-photo' : ''}" style="background-image:url('${esc(t.photo || t.coverImage || `/covers/${t.slug}.svg`)}')"></span>
         <span class="ds-tpl-body"><span class="ds-tpl-tag">${esc(CATEGORY_LABELS[t.filterCategory] || t.filterCategory || '')}</span><b>${esc(t.title)}</b><small>${esc(t.description || '')}</small></span>
-        <span class="ds-tpl-use">Use template →</span></button>`).join('') +
+        <span class="ds-tpl-use">Use template →</span><span class="ds-tpl-pv" role="link" tabindex="0" data-pv="${esc(t.slug)}">Preview page</span></button>`).join('') +
       (list.length ? '' : `<p class="ds-none" style="grid-column:1/-1">No templates match "${esc(TQ)}". Try another word, or start from scratch.</p>`);
     $('#tpl-blank').onclick = createBlank;
-    $$('[data-tpl]').forEach(b => b.onclick = async () => {
+    $('[data-pv]').forEach(p => { const open = (e) => { e.stopPropagation(); e.preventDefault(); window.open('/take/index.html?template=' + encodeURIComponent(p.dataset.pv), '_blank', 'noopener'); }; p.onclick = open; p.onkeydown = (e) => { if (e.key === 'Enter') open(e); }; });
+    $('[data-tpl]').forEach(b => b.onclick = async () => {
       if (b.classList.contains('busy')) return;
       b.classList.add('busy'); b.querySelector('.ds-tpl-use').textContent = 'Setting it up…';
       try {

@@ -167,7 +167,7 @@
     const colorClasses = ['c1', 'c2', 'c3', 'c4'];
     grid.innerHTML = templates.map((t, i) => `
       <div class="tpl-card" data-category="${escapeHtmlTpl(t.filterCategory || '')}" data-template="${escapeHtmlTpl(t.slug)}">
-        <div class="tpl-thumb has-cover ${colorClasses[i % colorClasses.length]}" style="background-image:url('${escapeHtmlTpl(t.coverImage || `/covers/${t.slug}.svg`)}');"></div>
+        <div class="tpl-thumb has-cover ${t.photo ? 'is-photo' : ''} ${colorClasses[i % colorClasses.length]}" style="background-image:url('${escapeHtmlTpl(t.photo || t.coverImage || `/covers/${t.slug}.svg`)}');"></div>
         <div class="tpl-body">
           <div class="tpl-tag">${escapeHtmlTpl(CATEGORY_LABELS[t.filterCategory] || t.filterCategory || '')}</div>
           <div class="tpl-title">${escapeHtmlTpl(t.title)}</div>
@@ -209,7 +209,20 @@
         }
       });
       card.querySelector('.tpl-body').appendChild(btn);
+      // the full landing page leads will see, before using the template
+      const pv = document.createElement('a');
+      pv.className = 'tpl-preview-link';
+      pv.href = `/take/index.html?template=${encodeURIComponent(slug)}`;
+      pv.target = '_blank';
+      pv.rel = 'noopener';
+      pv.textContent = 'Preview the page';
+      card.querySelector('.tpl-body').appendChild(pv);
     });
+
+    // back from a template preview's "Use this template" button
+    const use = new URLSearchParams(location.search).get('use');
+    const useBtn = use && grid.querySelector(`.tpl-card[data-template="${CSS.escape(use)}"] .tpl-use-btn`);
+    if (useBtn) { useBtn.closest('.tpl-card').scrollIntoView({ block: 'center' }); useBtn.click(); }
   }
 
   loadTemplates().then(wireFilters);

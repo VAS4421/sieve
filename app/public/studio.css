@@ -418,3 +418,8 @@ body.bx svg, body.ds svg { fill: none; stroke: currentColor; stroke-width: 2; st
   .ds-tpl-cover { height: 84px; } .ds-tpl-body small { display: none; }
   .ds-search input { font-size: 16px; }
 }
+
+/* template picker: preview the full landing page */
+.ds-tpl-pv { display: block; padding: 0 14px 14px; margin-top: -6px; font-size: 12.5px; font-weight: 700; color: var(--accent-ink, #1C2C8C); text-decoration: underline; text-underline-offset: 3px; }
+.ds-tpl-cover.is-photo { height: 140px; background-position: center; background-size: cover; }
+@media (max-width: 640px) { .ds-tpl-cover.is-photo { height: 96px; } }

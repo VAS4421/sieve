@@ -5,10 +5,16 @@ const express = require('express');
 const { get, all } = require('../db');
 const { TEMPLATES, BY_SLUG } = require('../template-library');
 const { CATEGORY_LABELS } = require('../template-library/sectors');
+const LANDING = require('../template-library/landing');
+const { buildLandingPage } = require('../landing-page');
+const { publicQuestion } = require('../questions');
+
+// the template's own landing photo, small enough for a gallery card
+const cardPhoto = (slug) => (LANDING[slug] ? `https://images.pexels.com/photos/${LANDING[slug][0]}/pexels-photo-${LANDING[slug][0]}.jpeg?auto=compress&cs=tinysrgb&w=640` : '');
 
 // The code library (template-library/) wins over a DB row with the same slug,
 // so templates are upgraded and added by deploy, never by editing the database.
-const card = (t) => ({ slug: t.slug, title: t.title, description: t.description, filterCategory: t.filterCategory, coverImage: t.coverImage });
+const card = (t) => ({ slug: t.slug, title: t.title, description: t.description, filterCategory: t.filterCategory, coverImage: t.coverImage, photo: cardPhoto(t.slug) });
 
 const router = express.Router();
 
@@ -30,6 +36,21 @@ router.get('/', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+// What a lead would see for this template, before anyone uses it: the same
+// shape as /api/public/scorecards/:slug (questions without scoring), so the
+// take page can show the full landing page as a preview. Nothing is saved.
+router.get('/:slug/preview', (req, res) => {
+  const t = BY_SLUG.get(req.params.slug);
+  if (!t) return res.status(404).json({ error: 'Template not found.' });
+  const row = { title: t.title, cover_image: t.coverImage, categories: JSON.stringify(t.categories), questions: JSON.stringify(t.questions), tiers: JSON.stringify(t.tiers) };
+  res.json({
+    slug: t.slug, title: t.title, intro: t.intro, brandName: 'Your business', coverImage: '',
+    profileCapture: { enabled: false }, leadCapture: { position: 'start', phone: 'required' },
+    landing: {}, theme: {}, landingPage: buildLandingPage(row, { template: t.slug }),
+    questions: t.questions.map(publicQuestion), templatePreview: true,
+  });
 });
 
 // The full content behind one card, fetched only when someone clicks "Use
