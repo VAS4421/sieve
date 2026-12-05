@@ -120,6 +120,9 @@ async function createScorecardFromTemplate(template) {
       questions: template.questions,
       tiers,
       coverImage: template.coverImage || '',
+      // remembers which template this came from, so the full landing page
+      // keeps the template's photos and pains even after renaming
+      profileCapture: { landing: { template: template.slug || '' } },
     },
   });
   return scorecard.id;

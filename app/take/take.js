@@ -12,7 +12,8 @@
     return;
   }
 
-  if (params.get('embed') === '1') {
+  const isEmbed = params.get('embed') === '1';
+  if (isEmbed) {
     document.body.classList.add('is-embed');
     // tell the page we're embedded in how tall we are, so its frame can grow (see /embed.js)
     if (window.parent !== window && 'ResizeObserver' in window) {
@@ -182,9 +183,134 @@
     `;
   }
 
+  // The long, photo-led landing page (server: landing-page.js). Not used when
+  // embedded in another site, where the short page fits better.
+  function longLandingHtml(page, startLabel) {
+    const n = scorecard.questions.length;
+    const scoredN = scorecard.questions.filter(q => q.kind !== 'about').length || n;
+    const aboutN = n - scoredN;
+    const mins = Math.max(1, Math.round(n * 0.2));
+    const areas = (page.areas || []).filter(a => a && a.label);
+    const tiers = (page.tiers || []).filter(t => t && t.label);
+    const pains = (page.pains || []).filter(Boolean);
+    const bullets = (landing.bullets || []).filter(Boolean);
+    const areaWords = listJoin(areas.map(a => a.label.toLowerCase()));
+    const why = page.why || `${brandName} made this free check so you can see where you stand${areaWords ? ` on ${areaWords}` : ''}, and know exactly what to do next.`;
+    const img = (src, cls) => `<img class="${cls}" src="${escapeHtml(src)}" alt="" loading="${cls === 'lp-hero-img' ? 'eager' : 'lazy'}" referrerpolicy="no-referrer" />`;
+    const go = (label, extra = '') => `<button type="button" class="lp-btn lp-go ${extra}">${label}</button>`;
+    const painIcons = ['M12 8v5m0 3h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z', 'M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z', 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3m.1 4h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z'];
+    const faq = [
+      ['How long does it take?', `About ${mins} minute${mins === 1 ? '' : 's'}. There are ${scoredN} short questions, most of them a quick yes or no${aboutN > 0 ? ', plus a few about you' : ''}.`],
+      ['Is it really free?', 'Yes. There is nothing to pay and no card to enter.'],
+      ['What do I get at the end?', `Your score out of 100${areas.length ? `, a score for each of the ${areas.length} areas` : ''}, and clear next steps you can act on straight away.`],
+      ['Who sees my answers?', `Only ${brandName}. Your details are used to send you your result and to follow up if you ask for help. They are never sold.`],
+    ];
+    return `
+      <section class="lp-hero">
+        <div class="lp-hero-copy">
+          <span class="lp-eyebrow">Free ${mins}-minute check</span>
+          <h1 class="lp-title">${escapeHtml(scorecard.title)}</h1>
+          <p class="lp-lead">${escapeHtml(scorecard.intro || '')}</p>
+          <div class="lp-cta-row">${go(startLabel)}<a class="lp-link" href="#lp-how">See what it checks</a></div>
+          <ul class="lp-ticks"><li>${scoredN} quick questions</li><li>Instant result</li><li>Free and private</li></ul>
+        </div>
+        <div class="lp-hero-art">
+          <div class="lp-photo">${img(page.hero, 'lp-hero-img')}</div>
+          <div class="lp-chip lp-chip-score"><span class="lp-ring" aria-hidden="true"><b>?</b></span><span><b>Your score</b><small>out of 100</small></span></div>
+          ${areas.length ? `<div class="lp-chip lp-chip-areas"><b>${areas.length} areas</b><small>checked, one by one</small></div>` : ''}
+        </div>
+      </section>
+
+      ${pains.length ? `
+      <section class="lp-sec lp-pains">
+        <h2 class="lp-h2">Sound familiar?</h2>
+        <div class="lp-grid lp-grid-${Math.min(pains.length, 3)}">
+          ${pains.map((p, i) => `<div class="lp-card lp-pain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${painIcons[i % 3]}"/></svg><p>${escapeHtml(p)}</p></div>`).join('')}
+        </div>
+        <p class="lp-bridge">This check shows you where you really stand, in about ${mins} minute${mins === 1 ? '' : 's'}.</p>
+      </section>` : ''}
+
+      ${areas.length ? `
+      <section class="lp-sec" id="lp-how">
+        <span class="lp-kicker">What it looks at</span>
+        <h2 class="lp-h2">${areas.length} areas, one clear score</h2>
+        <div class="lp-how">
+          <div class="lp-areas">
+            ${areas.map((a, i) => `<div class="lp-area"><span class="lp-num">${i + 1}</span><div><b>${escapeHtml(a.label)}</b>${a.sample ? `<small>For example: “${escapeHtml(a.sample)}”</small>` : ''}</div></div>`).join('')}
+          </div>
+          <div class="lp-result-card" aria-label="What your result looks like">
+            <small>Your result will look like this</small>
+            <div class="lp-result-score"><b>—</b><span>/ 100</span></div>
+            ${areas.map((a, i) => `<div class="lp-bar"><span>${escapeHtml(a.label)}</span><i><em style="width:${[72, 48, 61, 55, 66, 40][i % 6]}%"></em></i></div>`).join('')}
+            <p class="lp-focus">Plus the one area to focus on first.</p>
+          </div>
+        </div>
+      </section>` : ''}
+
+      <section class="lp-sec">
+        <span class="lp-kicker">What you get</span>
+        <h2 class="lp-h2">Straight answers, not a sales pitch</h2>
+        <div class="lp-grid lp-grid-3">
+          <div class="lp-card lp-get"><b>Your score</b><p>One number out of 100${areas.length ? `, plus a score for each area` : ''}.</p></div>
+          <div class="lp-card lp-get"><b>What it means</b><p>A plain-English read of where you stand right now.</p></div>
+          <div class="lp-card lp-get"><b>Your next steps</b><p>Practical things to do first, matched to your answers.</p></div>
+        </div>
+      </section>
+
+      ${tiers.length ? `
+      <section class="lp-sec">
+        <span class="lp-kicker">Where you could land</span>
+        <h2 class="lp-h2">Every result comes with a plan</h2>
+        <div class="lp-tiers">
+          ${tiers.map((t, i) => `<div class="lp-tier lp-tier-${i}"><b>${escapeHtml(t.label)}</b>${t.line ? `<p>${escapeHtml(t.line)}</p>` : ''}</div>`).join('')}
+        </div>
+      </section>` : ''}
+
+      <section class="lp-sec lp-why">
+        <div class="lp-why-photo">${img(page.side, 'lp-side-img')}</div>
+        <div class="lp-why-copy">
+          <span class="lp-kicker">Why ${escapeHtml(brandName)} made this</span>
+          <p class="lp-why-text">${escapeHtml(why)}</p>
+          ${bullets.length ? `<ul class="lp-ticks lp-ticks-col">${bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''}
+          ${landing.audience ? `<p class="lp-aud">${escapeHtml(landing.audience)}</p>` : ''}
+        </div>
+      </section>
+
+      <section class="lp-sec lp-faq">
+        <h2 class="lp-h2">Questions people ask</h2>
+        ${faq.map(([q, a]) => `<details><summary>${escapeHtml(q)}</summary><p>${escapeHtml(a)}</p></details>`).join('')}
+      </section>
+
+      <section class="lp-final" id="lp-start">
+        <div class="lp-final-copy">
+          <h2>${escapeHtml(scorecard.title)}</h2>
+          <p>${formAtEnd ? `Start now. It takes about ${mins} minute${mins === 1 ? '' : 's'}.` : 'Tell us where to send your result, then start.'}</p>
+        </div>
+        <div class="demo-gate lp-form">
+          ${formAtEnd ? '' : leadFieldsHtml()}
+          <button class="btn btn-accent btn-block" id="g-start">${startLabel}</button>
+          <p id="g-error" class="demo-gate-error" style="display:none;"></p>
+          <p class="tk-land-trust">${escapeHtml(landing.trust || 'Free and private. No card needed.')}</p>
+        </div>
+      </section>
+      <p class="lp-foot">${page.photoCredit ? `Photos: ${escapeHtml(page.photoCredit)} · ` : ''}Made with Sieve</p>`;
+  }
+
   function renderGate() {
+    const page = !isEmbed && scorecard.landingPage;
     const cover = scorecard.coverImage && scorecard.coverImage.trim();
     const startLabel = escapeHtml(landing.button || (formAtEnd ? 'Start the scorecard →' : 'Start →'));
+    if (page) {
+      document.body.classList.add('tk-long');
+      root.innerHTML = `<div class="lp">${longLandingHtml(page, startLabel)}</div>`;
+      root.querySelectorAll('.lp-go').forEach(b => b.addEventListener('click', () => {
+        if (formAtEnd) return document.getElementById('g-start').click();
+        document.getElementById('lp-start').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => { const f = document.getElementById('g-first'); if (f) f.focus({ preventScroll: true }); }, 450);
+      }));
+      wireStart();
+      return;
+    }
     const gateInner = `
         <div class="demo-q" style="margin-bottom:10px;">${escapeHtml(scorecard.title)}</div>
         <p class="tk-land-intro">${escapeHtml(scorecard.intro || '')}</p>
@@ -201,9 +327,17 @@
            <div class="demo-cover-overlay"><div class="demo-body demo-cover-body">${gateInner}</div></div>
          </div>`
       : `<div class="demo-body">${gateInner}</div>`;
+    wireStart();
+  }
+
+  function wireStart() {
     document.getElementById('g-start').addEventListener('click', () => {
       const errorEl = document.getElementById('g-error');
       if (!formAtEnd && !readLeadFields(errorEl)) return;
+      if (document.body.classList.contains('tk-long')) {
+        document.body.classList.remove('tk-long');
+        window.scrollTo(0, 0);
+      }
       startTime = Date.now();
       // Fire-and-forget — powers the completion-rate figure in the owner's
       // aggregate report; never blocks the visitor moving to question 1.

@@ -103,7 +103,22 @@ function sanitizeLanding(input) {
     audience: str(l.audience, 200),
     trust: str(l.trust, 200),
     button: str(l.button, 40),
+    // the long photo landing page (landing-page.js)
+    page: l.page === 'simple' ? 'simple' : 'full',
+    template: /^[a-z0-9-]{1,120}$/.test(String(l.template || '')) ? String(l.template) : '',
+    heroImage: safeImageUrl(l.heroImage),
+    sideImage: safeImageUrl(l.sideImage),
+    // kept by position: a blank slot falls back to the template's own pain
+    pains: Array.isArray(l.pains) && l.pains.some(p => str(p, 140)) ? l.pains.slice(0, 3).map(p => str(p, 140)) : [],
+    why: str(l.why, 400),
   };
+}
+
+// Photos on the landing page: https links or our own uploads only, and
+// nothing that could break out of a CSS url() or an HTML attribute.
+function safeImageUrl(v) {
+  const u = String(v || '').trim().slice(0, 500);
+  return /^(https:\/\/|\/uploads\/)/.test(u) && !/["'<>\s()\\]/.test(u) ? u : '';
 }
 
 function parseProfileCapture(rawJson) {

@@ -358,3 +358,6 @@ body.no-sub .sb-sub, body.no-panel .sb-panel { padding: 0; border: 0; overflow: 
 .sb-shape:hover { border-color: var(--accent); background: var(--accent-soft); }
 .sb-shape b { font-size: 13.5px; color: var(--ink); }
 .sb-shape small { font-size: 12px; color: var(--ink-faint); }
+
+/* note above the landing card when the full photo page is on */
+.sb-fullnote { max-width: 760px; margin: 0 auto 14px; padding: 12px 16px; border-radius: 12px; background: var(--accent-soft, #E8EDFF); color: var(--accent-ink, #1C2C8C); font-size: 13.5px; line-height: 1.5; }

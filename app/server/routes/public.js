@@ -10,6 +10,7 @@ const { newLeadEmail, leadResultsEmail, creditsExhaustedEmail, appUrl } = requir
 const { AGE_RANGES, GENDERS, SOCIAL_CLASSES, LOCATIONS, parseProfileCapture } = require('../demographics');
 const { chargeCplLead, RESPONSE_LIMITS, FREE_PLAN_RESPONSE_LIMIT } = require('./billing');
 const { deliver, leadPayload } = require('../webhooks');
+const { buildLandingPage } = require('../landing-page');
 
 const router = express.Router();
 
@@ -104,7 +105,7 @@ async function billingGate(scorecardRow) {
 // Landing sections and lead-form settings the quiz page needs.
 function publicPageSettings(row) {
   const pc = parseProfileCapture(row.profile_capture);
-  return { leadCapture: pc.leadCapture, landing: pc.landing, theme: pc.theme, results: pc.results };
+  return { leadCapture: pc.leadCapture, landing: pc.landing, landingPage: buildLandingPage(row, pc.landing), theme: pc.theme, results: pc.results };
 }
 
 function publicProfileCapture(row) {

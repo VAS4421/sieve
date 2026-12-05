@@ -256,7 +256,7 @@
     const b = esc(brand());
     if (AREA === 'landing' || (AREA === 'questions' && SEL.type === 'landing')) {
       const n = state.questions.length;
-      c.innerHTML = `<div class="sb-page sb-landing">
+      c.innerHTML = `${(LAND().page || 'full') === 'full' ? `<div class="sb-fullnote">Leads see the full page with photos, pains, areas, result levels and questions. This card is the part you edit here. Click <b>Preview</b> to see the whole page.</div>` : ''}<div class="sb-page sb-landing">
         <div class="sb-cover ${state.coverImage ? '' : 'empty'}" ${state.coverImage ? `style="background-image:url('${esc(state.coverImage)}')"` : ''} data-pick="cover"><span class="sb-cover-edit">${svg(I.img)}${state.coverImage ? 'Change cover' : 'Add a cover image'}</span></div>
         <div class="sb-pad">
           ${editable('brand', state.brandName || '', brand(), 'sb-brand')}
@@ -354,7 +354,17 @@
           <div class="sb-group"><div class="sb-gt">Cover image</div>
             <div class="sb-coverbox ${state.coverImage ? 'has' : ''}" id="cover-drop" tabindex="0" role="button">${state.coverImage ? `<img src="${esc(state.coverImage)}" alt="">` : `<span>${svg(I.img)}Drop an image or click to upload</span>`}</div>
             <div class="sb-row">${state.coverImage ? '<button class="sb-link danger" id="cover-remove">Remove</button>' : ''}<button class="sb-link" id="cover-url-t">Use an image link</button></div>
-            <input id="f-cover-url" class="sb-in" placeholder="https://…" value="${esc(state.coverImage || '')}" hidden /></div>
+            <input id="f-cover-url" class="sb-in" placeholder="https://…" value="${esc(state.coverImage || '')}" hidden />
+            <small class="sb-hint">Shown as the big photo at the top of the full page. Leave it empty on a template to keep its own photo.</small></div>
+          <div class="sb-group"><div class="sb-gt">Page style</div>
+            <div class="sb-seg">${[['full', 'Full page with photos'], ['simple', 'Short page']].map(([k, l]) => `<button class="${(LAND().page || 'full') === k ? 'on' : ''}" data-lpage="${k}">${l}</button>`).join('')}</div>
+            <small class="sb-hint">${(LAND().page || 'full') === 'full' ? 'A long page with photos, the pains it solves, what it checks, the result levels and common questions. Templates fill this in for you.' : 'Just the title, intro and form on one card.'}</small></div>
+          ${(LAND().page || 'full') === 'full' ? `
+          <div class="sb-group"><div class="sb-gt">Pains it solves <span class="sb-opt">Optional</span></div>
+            ${[0, 1, 2].map(i => `<input class="sb-in sb-mb" data-pain="${i}" maxlength="140" value="${esc((LAND().pains || [])[i] || '')}" placeholder="${['e.g. Fuel prices keep rising', 'e.g. Power cuts at the worst times', 'e.g. Not sure solar fits your home'][i]}" />`).join('')}
+            <small class="sb-hint">Leave empty to use the template's own.</small></div>
+          ${field('Why you made this <span class="sb-opt">Optional</span>', `<textarea id="l-why" class="sb-in" rows="3" maxlength="400" placeholder="e.g. We made this free check so you can see where you stand before you spend a naira.">${esc(LAND().why || '')}</textarea>`)}
+          ${field('Second photo link <span class="sb-opt">Optional</span>', `<input id="l-side" class="sb-in" maxlength="500" value="${esc(LAND().sideImage || '')}" placeholder="https://… (shown beside 'Why you made this')" />`)}` : ''}
           <div class="sb-group"><div class="sb-gt">Intro ideas</div><div class="sb-chips">${['Answer a few quick questions and get your personal score in 2 minutes.', 'Find out where you stand, and exactly what to do next.', 'Free, private and instant.'].map(t => `<button class="sb-chip" data-intro="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
           <div class="sb-group"><div class="sb-gt">What they'll find out <span class="sb-opt">Optional</span></div>
             ${[0, 1, 2, 3].map(i => `<input class="sb-in sb-mb" data-bullet="${i}" maxlength="120" value="${esc(LAND().bullets[i] || '')}" placeholder="${['e.g. Your score in 3 key areas', 'e.g. The one thing holding you back', 'e.g. Simple steps to fix it this month', 'Another benefit (optional)'][i]}" />`).join('')}</div>
@@ -379,6 +389,9 @@
         setTimeout(() => { const el = $('[data-edit="title"]'); if (el) { el.focus(); const r = document.createRange(); const i = s.text.indexOf('…'); const node = el.firstChild; if (node && i > -1) { r.setStart(node, i); r.setEnd(node, i + 1); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } } }, 40);
       });
       $$('[data-bullet]', p).forEach(inp => inp.oninput = () => { const L = LAND(); L.bullets[+inp.dataset.bullet] = inp.value; changed(); clearTimeout(window.__landT); window.__landT = setTimeout(drawCanvas, 300); });
+      $$('[data-lpage]', p).forEach(b => b.onclick = () => { LAND().page = b.dataset.lpage; changed(); drawAll(); });
+      $$('[data-pain]', p).forEach(inp => inp.oninput = () => { const L = LAND(); L.pains = [0, 1, 2].map(i => (L.pains || [])[i] || ''); L.pains[+inp.dataset.pain] = inp.value; changed(); });
+      [['l-why', 'why'], ['l-side', 'sideImage']].forEach(([id, k]) => { const el = $('#' + id); if (el) el.oninput = (e) => { LAND()[k] = e.target.value; changed(); }; });
       [['l-aud', 'audience'], ['l-btn', 'button'], ['l-trust', 'trust']].forEach(([id, k]) => { $('#' + id).oninput = (e) => { LAND()[k] = e.target.value; changed(); clearTimeout(window.__landT); window.__landT = setTimeout(drawCanvas, 300); }; });
       $$('[data-lcpos]', p).forEach(b => b.onclick = () => { LC().position = b.dataset.lcpos; changed(); drawAll(); });
       $$('[data-lcphone]', p).forEach(b => b.onclick = () => { LC().phone = b.dataset.lcphone; changed(); drawAll(); });

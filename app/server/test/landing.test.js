@@ -5,7 +5,7 @@ const { sanitizeProfileCapture } = require('../demographics');
 test('lead form defaults to the original behaviour: before questions, phone required', () => {
   const pc = sanitizeProfileCapture({});
   assert.deepStrictEqual(pc.leadCapture, { position: 'start', phone: 'required', headline: '', note: '' });
-  assert.deepStrictEqual(pc.landing, { bullets: [], audience: '', trust: '', button: '' });
+  assert.deepStrictEqual(pc.landing, { bullets: [], audience: '', trust: '', button: '', page: 'full', template: '', heroImage: '', sideImage: '', pains: [], why: '' });
 });
 
 test('lead form and landing settings are kept, trimmed and capped', () => {
