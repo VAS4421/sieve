@@ -15,6 +15,7 @@
 const { BY_SLUG } = require('./template-library');
 const LANDING = require('./template-library/landing');
 
+const has = (slug) => !!slug && Object.prototype.hasOwnProperty.call(LANDING, slug);
 const pexels = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1400`;
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -43,7 +44,7 @@ function closestTemplate(row, categories) {
     for (const w of mine) if (t.words.has(w)) n += weight(w);
     if (n > bestScore) { best = t.slug; bestScore = n; }
   }
-  return bestScore >= 2 && LANDING[best] ? best : '';
+  return bestScore >= 2 && has(best) ? best : '';
 }
 
 function generalPhotos(row) {
@@ -54,11 +55,11 @@ function generalPhotos(row) {
 }
 
 function findTemplateSlug(row, landing) {
-  if (landing.template && LANDING[landing.template]) return landing.template;
+  if (has(landing.template)) return landing.template;
   const m = String(row.cover_image || '').match(/^\/covers\/([a-z0-9-]+)\.svg$/);
-  if (m && LANDING[m[1]]) return m[1];
+  if (m && has(m[1])) return m[1];
   const byTitle = BY_TITLE.get(norm(row.title));
-  return byTitle && LANDING[byTitle] ? byTitle : '';
+  return has(byTitle) ? byTitle : '';
 }
 
 function parse(json, fallback) {

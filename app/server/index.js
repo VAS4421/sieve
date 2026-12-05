@@ -13,7 +13,7 @@ const app = express();
 // Trusts only the first hop — adjust if deploying behind more than one proxy layer.
 app.set('trust proxy', 1);
 
-const { securityHeaders, httpsRedirect, htmlWithNonce } = require('./security');
+const { securityHeaders, httpsRedirect, htmlWithNonce, blockPrivateFiles } = require('./security');
 app.disable('x-powered-by');
 app.get('/healthz', (req, res) => res.type('text').send('ok'));
 app.use(httpsRedirect);
@@ -38,10 +38,8 @@ app.use('/api/admin', require('./routes/admin'));
 // this filesystem — real credentials (DATABASE_URL, JWT_SECRET, live payment
 // keys). Checked before any static middleware runs, so it protects all three
 // roots below regardless of their individual configuration.
-app.use((req, res, next) => {
-  if (req.path.startsWith('/app/server')) return res.status(404).end();
-  next();
-});
+// Done by blockPrivateFiles (security.js), which decodes the path first so tricks like /app//server/ fail too.
+app.use(blockPrivateFiles);
 
 // Every HTML page goes out with a fresh script nonce and a Content-Security-Policy (see security.js), checked in the
 // same order as the static servers below.

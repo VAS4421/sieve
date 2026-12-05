@@ -70,6 +70,25 @@ function htmlWithNonce(roots) {
   };
 }
 
+/* ---------- files that must never be served ---------- */
+// The repo root is served for the marketing site, so everything else in it has to be shut off here: the whole /app
+// folder (the app's own pages are served at / and /take, never at /app/...), server code, notes and build files.
+// The path is decoded and tidied first, so /app//server/db.js or /app/%73erver/db.js can't slip round the check.
+function isPrivatePath(rawPath) {
+  let p;
+  try { p = decodeURIComponent(String(rawPath || '')); } catch { return true; }
+  p = path.posix.normalize(p.replace(/\\/g, '/').replace(/\/{2,}/g, '/')).toLowerCase();
+  if (p === '/app' || p.startsWith('/app/') || p.includes('\0')) return true;
+  if (/(^|\/)(node_modules|scripts|data)(\/|$)/.test(p)) return true;
+  if (/(^|\/)(dockerfile|readme|license|package(-lock)?\.json|scorecard-templates\.js)$/.test(p)) return true;
+  return /\.(md|docx?|xlsx?|pptx?|ya?ml|toml|lock|sh|ps1|env|log|sql|bak|map|db|sqlite)$/.test(p);
+}
+function blockPrivateFiles(req, res, next) {
+  if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
+  if (isPrivatePath(req.path)) return res.status(404).type('text').send('Not found');
+  next();
+}
+
 /* ---------- input cleaning ---------- */
 const str = (v, n) => String(v ?? '').trim().slice(0, n);
 // a link a visitor can click: only plain http(s) addresses (blocks javascript:, data: and the like)
@@ -142,4 +161,4 @@ function passwordProblem(pw) {
   return '';
 }
 
-module.exports = { securityHeaders, httpsRedirect, htmlWithNonce, cspFor, safeHttpUrl, safeCoverImage, sanitizeCategories, sanitizeTiers, imageBytesOk, loginLocked, loginFailed, loginSucceeded, emailOk, passwordProblem };
+module.exports = { securityHeaders, httpsRedirect, htmlWithNonce, isPrivatePath, blockPrivateFiles, cspFor, safeHttpUrl, safeCoverImage, sanitizeCategories, sanitizeTiers, imageBytesOk, loginLocked, loginFailed, loginSucceeded, emailOk, passwordProblem };

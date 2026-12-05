@@ -204,8 +204,8 @@
         <span class="ds-tpl-use">Use template →</span><span class="ds-tpl-pv" role="link" tabindex="0" data-pv="${esc(t.slug)}">Preview page</span></button>`).join('') +
       (list.length ? '' : `<p class="ds-none" style="grid-column:1/-1">No templates match "${esc(TQ)}". Try another word, or start from scratch.</p>`);
     $('#tpl-blank').onclick = createBlank;
-    $('[data-pv]').forEach(p => { const open = (e) => { e.stopPropagation(); e.preventDefault(); window.open('/take/index.html?template=' + encodeURIComponent(p.dataset.pv), '_blank', 'noopener'); }; p.onclick = open; p.onkeydown = (e) => { if (e.key === 'Enter') open(e); }; });
-    $('[data-tpl]').forEach(b => b.onclick = async () => {
+    $$('[data-pv]').forEach(p => { const open = (e) => { e.stopPropagation(); e.preventDefault(); window.open('/take/index.html?template=' + encodeURIComponent(p.dataset.pv), '_blank', 'noopener'); }; p.onclick = open; p.onkeydown = (e) => { if (e.key === 'Enter') open(e); }; });
+    $$('[data-tpl]').forEach(b => b.onclick = async () => {
       if (b.classList.contains('busy')) return;
       b.classList.add('busy'); b.querySelector('.ds-tpl-use').textContent = 'Setting it up…';
       try {

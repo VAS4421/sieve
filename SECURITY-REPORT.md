@@ -83,3 +83,23 @@ Also fixed alongside it:
   runs as several, they'd need to be shared.
 - On sign-up, Sieve says when an email already has an account. That's normal and friendlier, but it does let someone
   check whether an email is registered. Login and reset don't reveal this.
+
+---
+
+## Pass 3: 5 December 2026
+
+**Serious (fixed): the server's own code could be downloaded.** The block on `/app/server` only matched that exact
+spelling, so `/app//server/db.js` or `/app/%73erver/db.js` returned the code. Secrets were never exposed (`.env` files
+were refused, and live keys sit in Railway's settings), but the code showed how everything works. Now the path is
+decoded and tidied before the check, and the whole `/app` folder is closed to the public root.
+
+**Also fixed:**
+- Internal files were public: Dockerfile, README, this report, migration notes, the Sieve Engine Word document and
+  an old template file. They now return "not found".
+- A link to `templates.html?use=...` from another website could set up a draft scorecard for a signed-in owner.
+  It now only works when coming straight from Sieve's own template preview.
+- Odd template names can no longer touch built-in object keys in the landing page code.
+
+**Checked and fine:** the new landing page and builder escape all owner text; photo links can't break out of the
+page; the template preview hides scoring; admin and account APIs refuse visitors (401); security headers and
+Content-Security-Policy are live; server packages show 0 known vulnerabilities.
